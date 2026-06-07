@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"deployment-api/internal/deploy"
+	"deployment-api/internal/dto"
 )
 
-func ValidateDeployRequest(req deploy.DeployRequest) error {
+func ValidateDeployRequest(req dto.DeployRequest) error {
 	if strings.TrimSpace(req.AppName) == "" {
 		return errors.New("appName is required")
 	}

@@ -1,4 +1,4 @@
-package deploy
+package dto
 
 type DeployRequest struct {
 	AppName       string            `json:"appName"`
@@ -15,6 +15,14 @@ type DeployRequest struct {
 	Resources ResourceConfig `json:"resources"`
 
 	Autoscaling AutoscalingConfig `json:"autoscaling"`
+}
+
+type DeployResponse struct {
+	Message   string   `json:"message"`
+	Namespace string   `json:"namespace"`
+	AppName   string   `json:"appName"`
+	Resources []string `json:"resources"`
+	Image     string   `json:"image"`
 }
 
 type ServiceConfig struct {

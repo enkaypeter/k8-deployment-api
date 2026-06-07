@@ -3,7 +3,7 @@ package k8s
 import (
 	"fmt"
 
-	"deployment-api/internal/deploy"
+	"deployment-api/internal/dto"
 
 	appsv1 "k8s.io/api/apps/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
@@ -17,22 +17,22 @@ import (
 )
 
 type ManifestSet struct {
-	Namespace        *corev1.Namespace
-	ServiceAccount   *corev1.ServiceAccount
-	ConfigMap        *corev1.ConfigMap
-	Secret           *corev1.Secret
-	Deployment       *appsv1.Deployment
-	Service          *corev1.Service
-	Ingress          *networkingv1.Ingress
-	HPA              *autoscalingv2.HorizontalPodAutoscaler
-	PDB              *policyv1.PodDisruptionBudget
-	NetworkPolicy    *networkingv1.NetworkPolicy
-	Role             *rbacv1.Role
-	RoleBinding      *rbacv1.RoleBinding
+	Namespace         *corev1.Namespace
+	ServiceAccount    *corev1.ServiceAccount
+	ConfigMap         *corev1.ConfigMap
+	Secret            *corev1.Secret
+	Deployment        *appsv1.Deployment
+	Service           *corev1.Service
+	Ingress           *networkingv1.Ingress
+	HPA               *autoscalingv2.HorizontalPodAutoscaler
+	PDB               *policyv1.PodDisruptionBudget
+	NetworkPolicy     *networkingv1.NetworkPolicy
+	Role              *rbacv1.Role
+	RoleBinding       *rbacv1.RoleBinding
 	GeneratedResource []string
 }
 
-func GenerateManifests(req deploy.DeployRequest) (*ManifestSet, error) {
+func GenerateManifests(req dto.DeployRequest) (*ManifestSet, error) {
 	labels := appLabels(req.AppName)
 
 	cpuQuantity, err := resource.ParseQuantity(req.Resources.CPU)
@@ -120,7 +120,7 @@ func appLabels(appName string) map[string]string {
 	}
 }
 
-func buildNamespace(req deploy.DeployRequest, labels map[string]string) *corev1.Namespace {
+func buildNamespace(req dto.DeployRequest, labels map[string]string) *corev1.Namespace {
 	return &corev1.Namespace{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   req.Namespace,
@@ -129,7 +129,7 @@ func buildNamespace(req deploy.DeployRequest, labels map[string]string) *corev1.
 	}
 }
 
-func buildServiceAccount(req deploy.DeployRequest, labels map[string]string, name string) *corev1.ServiceAccount {
+func buildServiceAccount(req dto.DeployRequest, labels map[string]string, name string) *corev1.ServiceAccount {
 	return &corev1.ServiceAccount{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -139,7 +139,7 @@ func buildServiceAccount(req deploy.DeployRequest, labels map[string]string, nam
 	}
 }
 
-func buildConfigMap(req deploy.DeployRequest, labels map[string]string, name string) *corev1.ConfigMap {
+func buildConfigMap(req dto.DeployRequest, labels map[string]string, name string) *corev1.ConfigMap {
 	data := map[string]string{}
 
 	for key, value := range req.Env {
@@ -156,7 +156,7 @@ func buildConfigMap(req deploy.DeployRequest, labels map[string]string, name str
 	}
 }
 
-func buildSecret(req deploy.DeployRequest, labels map[string]string, name string) *corev1.Secret {
+func buildSecret(req dto.DeployRequest, labels map[string]string, name string) *corev1.Secret {
 	return &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -171,7 +171,7 @@ func buildSecret(req deploy.DeployRequest, labels map[string]string, name string
 }
 
 func buildDeployment(
-	req deploy.DeployRequest,
+	req dto.DeployRequest,
 	labels map[string]string,
 	serviceAccountName string,
 	configMapName string,
@@ -239,7 +239,7 @@ func buildDeployment(
 	}
 }
 
-func buildService(req deploy.DeployRequest, labels map[string]string) *corev1.Service {
+func buildService(req dto.DeployRequest, labels map[string]string) *corev1.Service {
 	return &corev1.Service{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
@@ -247,7 +247,7 @@ func buildService(req deploy.DeployRequest, labels map[string]string) *corev1.Se
 			Labels:    labels,
 		},
 		Spec: corev1.ServiceSpec{
-			Type: corev1.ServiceType(req.Service.Type),
+			Type:     corev1.ServiceType(req.Service.Type),
 			Selector: labels,
 			Ports: []corev1.ServicePort{
 				{
@@ -261,7 +261,7 @@ func buildService(req deploy.DeployRequest, labels map[string]string) *corev1.Se
 	}
 }
 
-func buildIngress(req deploy.DeployRequest, labels map[string]string) *networkingv1.Ingress {
+func buildIngress(req dto.DeployRequest, labels map[string]string) *networkingv1.Ingress {
 	pathType := networkingv1.PathTypePrefix
 
 	return &networkingv1.Ingress{
@@ -301,7 +301,7 @@ func buildIngress(req deploy.DeployRequest, labels map[string]string) *networkin
 	}
 }
 
-func buildHPA(req deploy.DeployRequest, labels map[string]string) *autoscalingv2.HorizontalPodAutoscaler {
+func buildHPA(req dto.DeployRequest, labels map[string]string) *autoscalingv2.HorizontalPodAutoscaler {
 	return &autoscalingv2.HorizontalPodAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
@@ -332,7 +332,7 @@ func buildHPA(req deploy.DeployRequest, labels map[string]string) *autoscalingv2
 	}
 }
 
-func buildPDB(req deploy.DeployRequest, labels map[string]string) *policyv1.PodDisruptionBudget {
+func buildPDB(req dto.DeployRequest, labels map[string]string) *policyv1.PodDisruptionBudget {
 	return &policyv1.PodDisruptionBudget{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
@@ -348,7 +348,7 @@ func buildPDB(req deploy.DeployRequest, labels map[string]string) *policyv1.PodD
 	}
 }
 
-func buildNetworkPolicy(req deploy.DeployRequest, labels map[string]string) *networkingv1.NetworkPolicy {
+func buildNetworkPolicy(req dto.DeployRequest, labels map[string]string) *networkingv1.NetworkPolicy {
 	return &networkingv1.NetworkPolicy{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
@@ -380,7 +380,7 @@ func buildNetworkPolicy(req deploy.DeployRequest, labels map[string]string) *net
 	}
 }
 
-func buildRole(req deploy.DeployRequest, labels map[string]string, name string) *rbacv1.Role {
+func buildRole(req dto.DeployRequest, labels map[string]string, name string) *rbacv1.Role {
 	return &rbacv1.Role{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -407,7 +407,7 @@ func buildRole(req deploy.DeployRequest, labels map[string]string, name string) 
 }
 
 func buildRoleBinding(
-	req deploy.DeployRequest,
+	req dto.DeployRequest,
 	labels map[string]string,
 	roleName string,
 	roleBindingName string,

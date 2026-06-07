@@ -19,6 +19,11 @@ func CreateDeployment(ctx context.Context, req dto.DeployRequest) (*dto.DeployRe
 		return nil, fmt.Errorf("failed to generate manifests: %w", err)
 	}
 
+	generatedManifestYAML, err := k8s.GenerateManifestYAML(manifests)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate manifest yaml: %w", err)
+	}
+
 	clientset, err := k8s.NewClientSet()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create kubernetes client: %w", err)
@@ -28,11 +33,19 @@ func CreateDeployment(ctx context.Context, req dto.DeployRequest) (*dto.DeployRe
 		return nil, fmt.Errorf("failed to apply manifests: %w", err)
 	}
 
+	manifestFile, err := k8s.SaveManifestYAML("generated", req.Namespace, req.AppName, generatedManifestYAML)
+	if err != nil {
+		return nil, fmt.Errorf("failed to save generated manifest yaml: %w", err)
+	}
+
 	return &dto.DeployResponse{
-		Message:   "deployment applied successfully",
-		Namespace: req.Namespace,
-		AppName:   req.AppName,
-		Image:     req.Image,
-		Resources: manifests.GeneratedResource,
+		Message:            "deployment applied successfully",
+		Data: dto.DeploymentObject{
+			Namespace:          req.Namespace,
+			AppName:            req.AppName,
+			Image:              req.Image,
+			Resources:          manifests.GeneratedResource,
+			ManifestFile:       manifestFile,
+		},
 	}, nil
 }

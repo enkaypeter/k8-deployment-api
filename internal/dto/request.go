@@ -17,12 +17,16 @@ type DeployRequest struct {
 	Autoscaling AutoscalingConfig `json:"autoscaling"`
 }
 
+type DeploymentObject struct {
+	Namespace          string   `json:"namespace"`
+	AppName            string   `json:"appName"`
+	Resources          []string `json:"resources"`
+	Image              string   `json:"image"`
+	ManifestFile       string   `json:"manifestFile,omitempty"`
+}
 type DeployResponse struct {
-	Message   string   `json:"message"`
-	Namespace string   `json:"namespace"`
-	AppName   string   `json:"appName"`
-	Resources []string `json:"resources"`
-	Image     string   `json:"image"`
+	Message string `json:"message"`
+	Data DeploymentObject `json:"data"`
 }
 
 type ServiceConfig struct {

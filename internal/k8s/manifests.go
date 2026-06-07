@@ -1,6 +1,7 @@
 package k8s
 
 import (
+	"bytes"
 	"fmt"
 
 	"deployment-api/internal/dto"
@@ -14,6 +15,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+
+	"sigs.k8s.io/yaml"
 )
 
 type ManifestSet struct {
@@ -30,6 +33,41 @@ type ManifestSet struct {
 	Role              *rbacv1.Role
 	RoleBinding       *rbacv1.RoleBinding
 	GeneratedResource []string
+}
+
+func GenerateManifestYAML(manifests *ManifestSet) (string, error) {
+	var buffer bytes.Buffer
+
+	objects := []any{
+		manifests.Namespace,
+		manifests.ServiceAccount,
+		manifests.ConfigMap,
+		manifests.Secret,
+		manifests.Role,
+		manifests.RoleBinding,
+		manifests.Deployment,
+		manifests.Service,
+		manifests.Ingress,
+		manifests.HPA,
+		manifests.PDB,
+		manifests.NetworkPolicy,
+	}
+
+	for index, object := range objects {
+		if index > 0 {
+			buffer.WriteString("---\n")
+		}
+
+		data, err := yaml.Marshal(object)
+		if err != nil {
+			return "", fmt.Errorf("failed to marshal manifest to yaml: %w", err)
+		}
+
+		buffer.Write(data)
+		buffer.WriteString("\n")
+	}
+
+	return buffer.String(), nil
 }
 
 func GenerateManifests(req dto.DeployRequest) (*ManifestSet, error) {
@@ -116,12 +154,16 @@ func GenerateManifests(req dto.DeployRequest) (*ManifestSet, error) {
 func appLabels(appName string) map[string]string {
 	return map[string]string{
 		"app.kubernetes.io/name":       appName,
-		"app.kubernetes.io/managed-by": "vibsl-deploy-api",
+		"app.kubernetes.io/managed-by": "deployment-api",
 	}
 }
 
 func buildNamespace(req dto.DeployRequest, labels map[string]string) *corev1.Namespace {
 	return &corev1.Namespace{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "v1",
+			Kind:       "Namespace",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   req.Namespace,
 			Labels: labels,
@@ -131,6 +173,10 @@ func buildNamespace(req dto.DeployRequest, labels map[string]string) *corev1.Nam
 
 func buildServiceAccount(req dto.DeployRequest, labels map[string]string, name string) *corev1.ServiceAccount {
 	return &corev1.ServiceAccount{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "v1",
+			Kind:       "ServiceAccount",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: req.Namespace,
@@ -147,6 +193,10 @@ func buildConfigMap(req dto.DeployRequest, labels map[string]string, name string
 	}
 
 	return &corev1.ConfigMap{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "v1",
+			Kind:       "ConfigMap",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: req.Namespace,
@@ -158,6 +208,10 @@ func buildConfigMap(req dto.DeployRequest, labels map[string]string, name string
 
 func buildSecret(req dto.DeployRequest, labels map[string]string, name string) *corev1.Secret {
 	return &corev1.Secret{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "v1",
+			Kind:       "Secret",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: req.Namespace,
@@ -180,6 +234,10 @@ func buildDeployment(
 	memoryQuantity resource.Quantity,
 ) *appsv1.Deployment {
 	return &appsv1.Deployment{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "apps/v1",
+			Kind:       "Deployment",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -241,6 +299,10 @@ func buildDeployment(
 
 func buildService(req dto.DeployRequest, labels map[string]string) *corev1.Service {
 	return &corev1.Service{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "v1",
+			Kind:       "Service",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -265,6 +327,10 @@ func buildIngress(req dto.DeployRequest, labels map[string]string) *networkingv1
 	pathType := networkingv1.PathTypePrefix
 
 	return &networkingv1.Ingress{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "networking.k8s.io/v1",
+			Kind:       "Ingress",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -303,6 +369,10 @@ func buildIngress(req dto.DeployRequest, labels map[string]string) *networkingv1
 
 func buildHPA(req dto.DeployRequest, labels map[string]string) *autoscalingv2.HorizontalPodAutoscaler {
 	return &autoscalingv2.HorizontalPodAutoscaler{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "autoscaling/v2",
+			Kind:       "HorizontalPodAutoscaler",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -334,6 +404,10 @@ func buildHPA(req dto.DeployRequest, labels map[string]string) *autoscalingv2.Ho
 
 func buildPDB(req dto.DeployRequest, labels map[string]string) *policyv1.PodDisruptionBudget {
 	return &policyv1.PodDisruptionBudget{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "policy/v1",
+			Kind:       "PodDisruptionBudget",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -350,6 +424,10 @@ func buildPDB(req dto.DeployRequest, labels map[string]string) *policyv1.PodDisr
 
 func buildNetworkPolicy(req dto.DeployRequest, labels map[string]string) *networkingv1.NetworkPolicy {
 	return &networkingv1.NetworkPolicy{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "networking.k8s.io/v1",
+			Kind:       "NetworkPolicy",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      req.AppName,
 			Namespace: req.Namespace,
@@ -382,6 +460,10 @@ func buildNetworkPolicy(req dto.DeployRequest, labels map[string]string) *networ
 
 func buildRole(req dto.DeployRequest, labels map[string]string, name string) *rbacv1.Role {
 	return &rbacv1.Role{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "rbac.authorization.k8s.io/v1",
+			Kind:       "Role",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: req.Namespace,
@@ -414,6 +496,10 @@ func buildRoleBinding(
 	serviceAccountName string,
 ) *rbacv1.RoleBinding {
 	return &rbacv1.RoleBinding{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: "rbac.authorization.k8s.io/v1",
+			Kind:       "RoleBinding",
+		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      roleBindingName,
 			Namespace: req.Namespace,

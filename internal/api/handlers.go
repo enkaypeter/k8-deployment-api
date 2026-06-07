@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"deployment-api/internal/k8s"
 	"deployment-api/internal/deploy"
 	"deployment-api/internal/validation"
 )
@@ -35,24 +36,21 @@ func CreateDeployment(c *gin.Context) {
 		return
 	}
 
+	manifests, err := k8s.GenerateManifests(req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "failed to generate manifests",
+			"error":   err.Error(),
+		})
+		return
+	}
+
 	c.JSON(http.StatusAccepted, gin.H{
-		"message":   "deployment request accepted",
+		"message":   "deployment manifests generated successfully",
 		"namespace": req.Namespace,
 		"appName":   req.AppName,
 		"image":     req.Image,
-		"resources": []string{
-			"Namespace/" + req.Namespace,
-			"ServiceAccount/" + req.AppName + "-sa",
-			"ConfigMap/" + req.AppName + "-config",
-			"Secret/" + req.AppName + "-secret",
-			"Deployment/" + req.AppName,
-			"Service/" + req.AppName,
-			"Ingress/" + req.AppName,
-			"HorizontalPodAutoscaler/" + req.AppName,
-			"PodDisruptionBudget/" + req.AppName,
-			"NetworkPolicy/" + req.AppName,
-			"Role/" + req.AppName + "-role",
-			"RoleBinding/" + req.AppName + "-rolebinding",
-		},
+		"resources": manifests.GeneratedResource,
 	})
+
 }

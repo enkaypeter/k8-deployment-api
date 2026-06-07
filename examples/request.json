@@ -1,0 +1,27 @@
+{
+    "appName": "nginx-teaser",
+    "namespace": "test-ns",
+    "image": "nginx:latest",
+    "replicas": 2,
+    "containerPort": 80,
+    "env": {
+      "APP_ENV": "development"
+    },
+    "service": {
+      "type": "ClusterIP",
+      "port": 80
+    },
+    "ingress": {
+      "host": "demo.local",
+      "path": "/"
+    },
+    "resources": {
+      "cpu": "250m",
+      "memory": "256Mi"
+    },
+    "autoscaling": {
+      "minReplicas": 1,
+      "maxReplicas": 5,
+      "targetCPUUtilizationPercentage": 70
+    }
+  }
